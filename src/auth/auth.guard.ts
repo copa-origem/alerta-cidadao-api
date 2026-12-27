@@ -20,29 +20,33 @@ export class AuthGuard implements CanActivate {
             throw new UnauthorizedException('Token not given');
         }
 
+        const decodedToken = await this.verifyToken(token);
+
+        request['user'] = await this.prisma.user.upsert({
+            where: { id: decodedToken.uid },
+            update: {
+                name: decodedToken.name,
+            },
+            create: {
+                id: decodedToken.uid,
+                email: decodedToken.email,
+                name: decodedToken.name,
+            },
+        });
+
+        return true;
+    }
+
+    private async verifyToken(token: string) {
         try {
-            const decodedToken = await admin.auth().verifyIdToken(token);
-            
-            if (!decodedToken.email) {
-                throw new UnauthorizedException("invalid token: email not found")
+            const { uid, email, name } = await admin.auth().verifyIdToken(token);
+
+            if (!email) {
+                throw new Error('email not found');
             }
 
-            const user = await this.prisma.user.upsert({
-                where: { id: decodedToken.uid },
-                update: {
-                    name: decodedToken.name,
-                },
-                create: {
-                    id: decodedToken.uid,
-                    email: decodedToken.email,
-                    name: decodedToken.name,
-                },
-            });
-
-            request['user'] = user;
-
-            return true;
-        } catch (error) {
+            return { uid, email, name: name as string | undefined };
+        } catch {
             throw new UnauthorizedException('invalid token or expired');
         }
     }

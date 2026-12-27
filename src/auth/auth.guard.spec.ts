@@ -117,4 +117,17 @@ describe('AuthGuard', () => {
     });
     expect(request['user']).toEqual(dbUser);
   });
+
+  it('should not report a database failure as an invalid token', async () => {
+    const context = createMockContext('Bearer valid-token');
+    const databaseError = new Error('database unavailable');
+
+    (admin.auth().verifyIdToken as jest.Mock).mockResolvedValue({
+      uid: 'firebase-uid',
+      email: 'test@example.com',
+    });
+    prismaMock.user.upsert.mockRejectedValue(databaseError);
+
+    await expect(guard.canActivate(context)).rejects.toBe(databaseError);
+  });
 });
