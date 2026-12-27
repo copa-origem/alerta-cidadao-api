@@ -1,8 +1,10 @@
-import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { CreateProblemDto } from './dto/create-problem.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
+
+const MAX_PAGE_SIZE = 100;
 
 @Injectable()
 export class ProblemsService {
@@ -12,6 +14,15 @@ export class ProblemsService {
   ) {}
 
   async create(userId: string, createProblemDto: CreateProblemDto) {
+    const issueType = await this.prisma.issueType.findUnique({
+      where: { id: createProblemDto.issueTypeId },
+      select: { id: true },
+    });
+
+    if (!issueType) {
+      throw new BadRequestException('Issue type not found.');
+    }
+
     let finalImageUrl = "";
 
     if (createProblemDto.imageUrl) {
@@ -40,7 +51,9 @@ export class ProblemsService {
     return newProblem;
   }
 
-  async findAll(page: number, limit: number) {
+  async findAll(requestedPage: number, requestedLimit: number) {
+    const page = Math.max(requestedPage, 1);
+    const limit = Math.min(Math.max(requestedLimit, 1), MAX_PAGE_SIZE);
     const skip = (page - 1) * limit;
 
     const [items, total] = await Promise.all([
