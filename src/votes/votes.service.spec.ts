@@ -2,7 +2,8 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { VotesService } from './votes.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { mockDeep, DeepMockProxy } from 'jest-mock-extended';
-import { VoteType } from '@prisma/client';
+import { ConflictException, NotFoundException } from '@nestjs/common';
+import { Prisma, VoteType } from '@prisma/client';
 
 describe('VotesService', () => {
     let service: VotesService;
@@ -84,4 +85,19 @@ describe('VotesService', () => {
         expect(prismaMock.problem.delete).toHaveBeenCalledTimes(1);
     });
 
+    const prismaError = (code: string) =>
+        new Prisma.PrismaClientKnownRequestError('failed', { code, clientVersion: 'test' });
+
+    it.each([
+        ['P2002', ConflictException],
+        ['P2003', NotFoundException],
+        ['P2025', NotFoundException],
+    ])('must translate the prisma error %s', async (code, exception) => {
+        prismaMock.vote.findUnique.mockResolvedValue(null);
+        prismaMock.vote.create.mockRejectedValue(prismaError(code));
+
+        await expect(
+            service.create('user-1', { problemId: 'prob-1', type: VoteType.CONFIRMATION }),
+        ).rejects.toThrow(exception);
+    });
 });

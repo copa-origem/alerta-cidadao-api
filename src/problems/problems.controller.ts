@@ -83,6 +83,7 @@ export class ProblemsController {
   async markAsSolved(@Param('id') id: string, @CurrentUser() user: User) {
     const result = await this.problemsService.markAsSolved(id, user.id);
     await this.cacheManager.clear();
+    this.notificationsGateway.notifyAll('map-remove', { id });
     return result;
   }
 
@@ -95,6 +96,7 @@ export class ProblemsController {
   async remove(@Param('id') id: string, @CurrentUser() user: User) {
     const result = await this.problemsService.remove(id, user.id);
     await this.cacheManager.clear();
+    this.notificationsGateway.notifyAll('map-remove', { id });
     return result;
   }
 }
