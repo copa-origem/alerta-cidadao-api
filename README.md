@@ -136,7 +136,7 @@ Follow these steps to run the complete stack locally (API + DB + RabbitMQ + Redi
 
 ### Prerequisites
 
-- Node.js (v18+)
+- Node.js (v24)
 - Docker & Docker Compose
 
 ### Installation
