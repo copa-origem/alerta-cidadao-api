@@ -6,6 +6,8 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 
 const MAX_PAGE_SIZE = 100;
 
+const SOLVED_RETENTION_DAYS = 30;
+
 @Injectable()
 export class ProblemsService {
   constructor(
@@ -131,16 +133,14 @@ export class ProblemsService {
   }
 
   @Cron(CronExpression.EVERY_DAY_AT_MIDNIGHT)
-  async handleCronDeleteOldProblems() {
-
-    const thirtyDaysAgo = new Date();
-    thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+  async handleCronDeleteSolvedProblems() {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - SOLVED_RETENTION_DAYS);
 
     await this.prisma.problem.deleteMany({
       where: {
-        createdAt: {
-          lt: thirtyDaysAgo
-        },
+        status: 'SOLVED',
+        updatedAt: { lt: cutoff },
       },
     });
   }

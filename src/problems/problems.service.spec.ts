@@ -178,11 +178,20 @@ describe('ProblemsService', () => {
         });
     });
 
-    describe('handleCronDeleteOldProblems', () => {
-        it('should call deleteMany for old problems', async () => {
-            prismaMock.problem.deleteMany.mockResolvedValue({ count: 5 } as any);
-            await service.handleCronDeleteOldProblems();
-            expect(prismaMock.problem.deleteMany).toHaveBeenCalled();
+    describe('handleCronDeleteSolvedProblems', () => {
+        afterEach(() => jest.useRealTimers());
+
+        it('should delete only problems solved more than 30 days ago', async () => {
+            jest.useFakeTimers().setSystemTime(new Date('2026-03-31T00:00:00Z'));
+
+            await service.handleCronDeleteSolvedProblems();
+
+            expect(prismaMock.problem.deleteMany).toHaveBeenCalledWith({
+                where: {
+                    status: 'SOLVED',
+                    updatedAt: { lt: new Date('2026-03-01T00:00:00Z') },
+                },
+            });
         });
     });
 });
