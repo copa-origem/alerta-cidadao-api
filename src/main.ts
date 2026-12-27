@@ -23,7 +23,7 @@ async function bootstrap() {
     },
   });
 
-  app.useGlobalPipes(new ValidationPipe());
+  app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
 
   admin.initializeApp({
     credential: admin.credential.cert('./firebase-config.json'),

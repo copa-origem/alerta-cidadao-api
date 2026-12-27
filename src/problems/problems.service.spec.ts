@@ -3,7 +3,7 @@ import { ProblemsService } from './problems.service';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { mockDeep, DeepMockProxy } from 'jest-mock-extended';
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 
 describe('ProblemsService', () => {
     let service: ProblemsService;
@@ -26,6 +26,23 @@ describe('ProblemsService', () => {
     });
 
     describe('create', () => {
+        beforeEach(() => {
+            prismaMock.issueType.findUnique.mockResolvedValue({ id: 'type-1' } as any);
+        });
+
+        it('must reject an unknown issue type before uploading the image', async () => {
+            prismaMock.issueType.findUnique.mockResolvedValue(null);
+
+            await expect(service.create('user-123', {
+                description: 'Street hole',
+                latitude: 10,
+                longitude: 20,
+                issueTypeId: 'missing',
+                imageUrl: 'base64-data',
+            })).rejects.toThrow(BadRequestException);
+            expect(cloudinaryMock.uploadBase64).not.toHaveBeenCalled();
+        });
+
         it('must create a problem with image', async () => {
             const userId = 'user-123';
             const dto = {
@@ -92,6 +109,15 @@ describe('ProblemsService', () => {
             expect(result.meta.page).toBe(1);
             expect(prismaMock.problem.findMany).toHaveBeenCalled();
         });
+    });
+
+    it.each([
+        [0, 0, { skip: 0, take: 1 }],
+        [-3, 5000, { skip: 0, take: 100 }],
+        [3, 20, { skip: 40, take: 20 }],
+    ])('findAll(%i, %i) should stay within the page limits', async (page, limit, expected) => {
+        await service.findAll(page, limit);
+        expect(prismaMock.problem.findMany).toHaveBeenCalledWith(expect.objectContaining(expected));
     });
 
     describe('findAllForMap', () => {
