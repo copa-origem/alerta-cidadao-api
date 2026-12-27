@@ -12,7 +12,7 @@
 
 ## 🔗 Live Documentation & Access
 
-🟢 **Live Swagger UI:** [https://api.alertacidadaoapi.com/api](https://api.alertacidadaoapi.com/api)  
+🟢 **Live Swagger UI:** [https://api-alerta.rafaelrangelalmeida.com/api](https://api-alerta.rafaelrangelalmeida.com/api)  
 *(Try the endpoints directly in your browser!)*
 
 ---
@@ -25,11 +25,11 @@ The goal was to transition from a monolithic script to a **Enterprise-Grade Arch
 - **Event-Driven Design** with RabbitMQ (to handle heavy background tasks).
 - **Real-Time Communication** via WebSockets.
 - **Relational Integrity** with PostgreSQL & Prisma.
-- **Automated CI/CD Pipelines** for reliable deployments on Azure.
+- **Automated CI/CD Pipelines** for reliable deployments to a VPS.
 
 ## 🏗️ Architecture & Infrastructure
 
-The system is deployed on **Microsoft Azure** using a containerized strategy optimized for performance and cost-efficiency.
+The system runs on a **Hostinger VPS** as a Docker Compose stack behind a shared Caddy reverse proxy. Setup steps are in [`deploy/README.md`](./deploy/README.md).
 
 ```mermaid
 graph LR
@@ -40,14 +40,14 @@ graph LR
     end
 
     subgraph Internet ["Internet / DNS"]
-        Domain["api.alertacidadaoapi.com"]
+        Domain["api-alerta.rafaelrangelalmeida.com"]
     end
 
-    subgraph Azure_Infra ["Azure Cloud (Canadá)"]
+    subgraph VPS_Infra ["Hostinger VPS"]
         direction TB
         
-        subgraph VM ["Azure VM (Linux)"]
-            Nginx["Nginx (Reverse Proxy + SSL)"]
+        subgraph VM ["Docker Host (Linux)"]
+            Caddy["Caddy (Reverse Proxy + SSL)"]
             
             subgraph Containers ["Docker Compose Cluster"]
                 API["NestJS API"]
@@ -69,10 +69,10 @@ graph LR
     User -- "WSS (WebSocket)" --> Domain
     
     %% Ingress Flow
-    Domain -- "Port 443" --> Nginx
+    Domain -- "Port 443" --> Caddy
     
     %% Internal Docker Networking
-    Nginx -- "Proxy Pass :3000" --> API
+    Caddy -- "Reverse Proxy :3000" --> API
     
     API <-->|"Prisma"| DB
     API <-->|"Events"| Rabbit
@@ -84,7 +84,7 @@ graph LR
     %% Azul para o Core (API, Banco, Fila)
     classDef container fill:#2962ff,stroke:#0039cb,stroke-width:2px,color:#ffffff;
     
-    %% Verde para Entrada/Segurança (Nginx)
+    %% Verde para Entrada/Segurança (Caddy)
     classDef gateway fill:#00c853,stroke:#009624,stroke-width:2px,color:#ffffff;
     
     %% Amarelo para o DNS (Destaque visual de conexão)
@@ -98,10 +98,10 @@ graph LR
     
     %% Aplicando as classes
     class API,DB,Rabbit,Redis container;
-    class Nginx gateway;
+    class Caddy gateway;
     class Domain dns;
     class GitHub,Next,User external;
-    class Azure_Infra,VM cloud;
+    class VPS_Infra,VM cloud;
 ```
 
 ## ✨ Key Engineering Features
@@ -117,9 +117,9 @@ graph LR
   - E2E Tests (**Supertest**) for critial endpoints.
 
 ## ☁️ DevOps Strategy
-- **CI/CD:** GitHub Actions pipeline runs tests, builds the Docker image, and deploys to Azure via SSH.  
+- **CI/CD:** GitHub Actions runs the tests and validates the Docker image. When CI passes on `main`, it triggers the deploy on the VPS via SSH.  
 - **Docker:** Multi-stage builds (Alpine Linux) to minimize image size and RAM usage.    
-- **Nginx:** Configured as a Reverse Proxy with SSL termination (Let's Encrypt) to secure traffic.  
+- **Caddy:** Reverse proxy with automatic HTTPS (Let's Encrypt). It is the only entry point: no service of this stack publishes a port on the host.  
 
 ## 🛠️ Tech Stack
 
@@ -127,7 +127,7 @@ graph LR
 - **Message Broker:** RabbitMQ
 - **Database:** PostgreSQL + Prisma ORM
 - **Cache/WS Adapter:** Redis 
-- **Cloud:** Microsoft Azure (Virtual Machines)
+- **Hosting:** Hostinger VPS
 - **Containerization:** Docker & Docker Compose
 
 ## 🚀 Getting Started
