@@ -1,0 +1,4 @@
+api-alerta.rafaelrangelalmeida.com {
+	encode gzip
+	reverse_proxy alerta-cidadao-api:3000
+}
