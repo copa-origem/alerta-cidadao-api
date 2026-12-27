@@ -1,0 +1,92 @@
+name: alerta-cidadao
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: alerta-cidadao-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: alerta_cidadao
+      POSTGRES_USER: alerta_cidadao
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in deploy/.env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U alerta_cidadao -d alerta_cidadao']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  rabbitmq:
+    image: rabbitmq:3-alpine
+    container_name: alerta-cidadao-rabbitmq
+    hostname: alerta-cidadao-rabbitmq
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: alerta_cidadao
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in deploy/.env}
+    volumes:
+      - rabbitmq-data:/var/lib/rabbitmq
+    healthcheck:
+      test: ['CMD', 'rabbitmq-diagnostics', '-q', 'check_port_connectivity']
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
+
+  redis:
+    image: redis:7-alpine
+    container_name: alerta-cidadao-redis
+    restart: unless-stopped
+    command: redis-server --maxmemory 100mb --maxmemory-policy allkeys-lru --save "" --appendonly no
+
+  api:
+    build:
+      context: ..
+    container_name: alerta-cidadao-api
+    restart: unless-stopped
+    environment:
+      PORT: 3000
+      DATABASE_URL: postgresql://alerta_cidadao:${POSTGRES_PASSWORD}@postgres:5432/alerta_cidadao
+      RABBITMQ_URL: amqp://alerta_cidadao:${RABBITMQ_PASSWORD}@rabbitmq:5672
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      CLOUDINARY_NAME: ${CLOUDINARY_NAME:?set CLOUDINARY_NAME in deploy/.env}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:?set CLOUDINARY_API_KEY in deploy/.env}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:?set CLOUDINARY_API_SECRET in deploy/.env}
+    volumes:
+      - type: bind
+        source: ./firebase-config.json
+        target: /usr/src/app/firebase-config.json
+        read_only: true
+        bind:
+          create_host_path: false
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:3000/api-json']
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: '3'
+    networks:
+      - default
+      - edge
+
+volumes:
+  pgdata:
+  rabbitmq-data:
+
+networks:
+  edge:
+    external: true

@@ -4,3 +4,7 @@ dist
 .git
 Dockerfile
 README.md
+.env
+deploy
+.github
+firebase-config.json
