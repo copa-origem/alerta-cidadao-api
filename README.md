@@ -1,203 +1,156 @@
-# 🚀 Alerta Cidadão API (Core Service)
+<h1 align="center">Alerta Cidadão · API</h1>
 
-![NestJS](https://img.shields.io/badge/nestjs-%23E0234E.svg?style=for-the-badge&logo=nestjs&logoColor=white)
-![RabbitMQ](https://img.shields.io/badge/Rabbitmq-FF6600?style=for-the-badge&logo=rabbitmq&logoColor=white)
-![Postgres](https://img.shields.io/badge/postgres-%23316192.svg?style=for-the-badge&logo=postgresql&logoColor=white)
-![Docker](https://img.shields.io/badge/docker-%230db7ed.svg?style=for-the-badge&logo=docker&logoColor=white)
-![Jest](https://img.shields.io/badge/-jest-%23C21325?style=for-the-badge&logo=jest&logoColor=white)
+<p align="center">
+  Problemas da cidade no mapa, conferidos por quem usa.
+</p>
 
-> The backend powerhouse behind the Alerta Cidadão platform, designed for high availability and event-driven processing.
+<p align="center">
+  <strong>Português</strong> · <a href="README.en.md">English</a> · <a href="https://alerta-cidadao.rafaelrangelalmeida.com/">Site</a> · <a href="https://api-alerta.rafaelrangelalmeida.com/api">Swagger</a> · <a href="https://github.com/copa-origem/alerta-cidadao-web">Código do site</a>
+</p>
 
----
+<p align="center">
+  <img alt="NestJS" src="https://img.shields.io/badge/NestJS-E0234E?logo=nestjs&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white">
+  <img alt="PostgreSQL" src="https://img.shields.io/badge/PostgreSQL-4169E1?logo=postgresql&logoColor=white">
+  <img alt="Prisma" src="https://img.shields.io/badge/Prisma-2D3748?logo=prisma&logoColor=white">
+  <img alt="RabbitMQ" src="https://img.shields.io/badge/RabbitMQ-FF6600?logo=rabbitmq&logoColor=white">
+  <img alt="Redis" src="https://img.shields.io/badge/Redis-FF4438?logo=redis&logoColor=white">
+  <img alt="Docker" src="https://img.shields.io/badge/Docker-2496ED?logo=docker&logoColor=white">
+</p>
 
-## 🔗 Live Documentation & Access
+![Mapa de Salvador no Alerta Cidadão, com quatro ocorrências marcadas](https://raw.githubusercontent.com/copa-origem/alerta-cidadao-web/main/public/map.jpg)
 
-🟢 **Live Swagger UI:** [https://api-alerta.rafaelrangelalmeida.com/api](https://api-alerta.rafaelrangelalmeida.com/api)  
-*(Try the endpoints directly in your browser!)*
+Buraco, poste apagado, lixo acumulado: a pessoa marca no mapa, e outras confirmam ou desmentem. Quando três dizem que o problema não existe, o alerta some.
 
----
+Esta API cuida das ocorrências, dos votos, dos avisos ao vivo e dos relatórios em PDF. Ela começou em Express e Firebase, e foi reescrita em NestJS e PostgreSQL. O login continua no Firebase.
 
-## 📖 Context: The Evolution
-
-This project represents a significant architectural evolution. Originally built with **Express.js (MVP)**, this system has been completely re-engineered using **NestJS**.
-
-The goal was to transition from a monolithic script to a **Enterprise-Grade Architecture**, leveraging:
-- **Event-Driven Design** with RabbitMQ (to handle heavy background tasks).
-- **Real-Time Communication** via WebSockets.
-- **Relational Integrity** with PostgreSQL & Prisma.
-- **Automated CI/CD Pipelines** for reliable deployments to a VPS.
-
-## 🏗️ Architecture & Infrastructure
-
-The system runs on a **Hostinger VPS** as a Docker Compose stack behind a shared Caddy reverse proxy. Setup steps are in [`deploy/README.md`](./deploy/README.md).
+## Arquitetura
 
 ```mermaid
-graph LR
-    User((Usuário))
-    
-    subgraph Frontend_App ["Frontend (Vercel)"]
-        Next["Next.js Client"]
-    end
-
-    subgraph Internet ["Internet / DNS"]
-        Domain["api-alerta.rafaelrangelalmeida.com"]
-    end
-
-    subgraph VPS_Infra ["Hostinger VPS"]
-        direction TB
-        
-        subgraph VM ["Docker Host (Linux)"]
-            Caddy["Caddy (Reverse Proxy + SSL)"]
-            
-            subgraph Containers ["Docker Compose Cluster"]
-                API["NestJS API"]
-                DB[("PostgreSQL")]
-                Rabbit[("RabbitMQ")]
-                Redis[("Redis")]
-            end
-        end
-    end
-    
-    %% CI/CD Flow
-    GitHub["GitHub Repo"] -. "Actions CI/CD" .-> VM
-
-    %% User Flow
-    User -->|Acessa| Next
-    
-    %% Requests Flow
-    Next -- "HTTPS" --> Domain
-    User -- "WSS (WebSocket)" --> Domain
-    
-    %% Ingress Flow
-    Domain -- "Port 443" --> Caddy
-    
-    %% Internal Docker Networking
-    Caddy -- "Reverse Proxy :3000" --> API
-    
-    API <-->|"Prisma"| DB
-    API <-->|"Events"| Rabbit
-    API <-->|"Cache/WS"| Redis
-
-    %% ESTILIZAÇÃO (High Contrast)
-    %% Cores fortes com texto branco para leitura fácil
-    
-    %% Azul para o Core (API, Banco, Fila)
-    classDef container fill:#2962ff,stroke:#0039cb,stroke-width:2px,color:#ffffff;
-    
-    %% Verde para Entrada/Segurança (Caddy)
-    classDef gateway fill:#00c853,stroke:#009624,stroke-width:2px,color:#ffffff;
-    
-    %% Amarelo para o DNS (Destaque visual de conexão)
-    classDef dns fill:#ffd600,stroke:#fbc02d,stroke-width:2px,color:#000000;
-    
-    %% Cinza Escuro para Externos (User, Git, Vercel)
-    classDef external fill:#263238,stroke:#000000,stroke-width:2px,color:#ffffff;
-    
-    %% Fundo da Cloud mais neutro
-    classDef cloud fill:#f5f5f5,stroke:#90a4ae,stroke-width:2px,stroke-dasharray: 5 5,color:#37474f;
-    
-    %% Aplicando as classes
-    class API,DB,Rabbit,Redis container;
-    class Caddy gateway;
-    class Domain dns;
-    class GitHub,Next,User external;
-    class VPS_Infra,VM cloud;
+flowchart LR
+    W["Site · Next.js"] -->|HTTPS e WebSocket| C["Caddy"]
+    C --> A["API · NestJS"]
+    A --> DB[("PostgreSQL")]
+    A -->|cache| R[("Redis")]
+    A <-->|relatórios| Q[["RabbitMQ"]]
+    A -->|fotos| CL["Cloudinary"]
+    A -.->|valida o token| F["Firebase Auth"]
 ```
 
-## ✨ Key Engineering Features
-- **Event-Driven Architecture:** Uses **RabbitMQ** to decouple PDF generation from the main API. The API returns 202 Accepted immediately, and the heavy processing happens in the background.  
-- **Real-Time Feedback:** MOnce the background job is done, the server pushes the result to the client via **WebSockets**.  
-- **Modular Design:** Strictly follows NestJS modular architecture (Controllers, Services, Guards, DTOs).  
-- **Security:**  
-  - **JWT Authentication** (Middleware integrated with Firebase Auth).  
-  - **Data Validation** using class-validator and DTOs.  
-  - **Rate Limiting** (Throttler) to prevent abuse.
-- **Testing:**
-  - Unit Tests (**Jest**) for business logic.
-  - E2E Tests (**Supertest**) for critial endpoints.
+A stack roda em Docker Compose numa VPS. Só o Caddy recebe tráfego de fora.
 
-## ☁️ DevOps Strategy
-- **CI/CD:** GitHub Actions runs the tests and validates the Docker image. When CI passes on `main`, it triggers the deploy on the VPS via SSH.  
-- **Docker:** Multi-stage builds (Alpine Linux) to minimize image size and RAM usage.    
-- **Caddy:** Reverse proxy with automatic HTTPS (Let's Encrypt). It is the only entry point: no service of this stack publishes a port on the host.  
+## Como funciona
 
-## 🛠️ Tech Stack
+### O voto
 
-- **Framework:** [NestJS](https://nestjs.com/)
-- **Message Broker:** RabbitMQ
-- **Database:** PostgreSQL + Prisma ORM
-- **Cache/WS Adapter:** Redis 
-- **Hosting:** Hostinger VPS
-- **Containerization:** Docker & Docker Compose
+1. A API confere se a pessoa já votou naquele problema.
+2. O voto, a contagem e a possível remoção acontecem na mesma transação.
+3. No terceiro "não existe", o problema é apagado, e o mapa de quem está conectado se atualiza.
 
-## 🚀 Getting Started
+### O relatório
 
-Follow these steps to run the complete stack locally (API + DB + RabbitMQ + Redis).
+```mermaid
+sequenceDiagram
+    participant S as Site
+    participant A as API
+    participant Q as RabbitMQ
+    S->>A: POST /reports/export
+    A->>Q: enfileira o pedido
+    A-->>S: 202 Accepted
+    Q->>A: entrega o pedido
+    A->>A: gera o PDF
+    A-->>S: report_ready ou report_failed (WebSocket)
+```
 
-### Prerequisites
+## Decisões que podiam ter sido outras
 
-- Node.js (v24)
-- Docker & Docker Compose
+<details>
+<summary><strong>Um voto por pessoa, garantido no banco</strong></summary>
+<br>
 
-### Installation
+Conferir antes de gravar não basta: dois cliques ao mesmo tempo passariam os dois. Quem garante é a chave única de usuário e problema, e a API traduz a violação para `409 Conflict`.
 
-1. **Clone the repository**
-  ```bash
-  git clone https://github.com/copa-origem/alerta-cidadao-api.git
-  cd alerta-cidadao-api
-  ```
+</details>
 
-2. **Install dependencies**
-  ```bash
-  npm install
-  ```
+<details>
+<summary><strong>O PDF não segura a requisição</strong></summary>
+<br>
 
-3. **Environment Setup**  
-  Create a .env file in the root directory based on .env.example
-  ```bash
-  DATABASE_URL="postgresql://postgres:password@localhost:5432/mydb?schema=public"
-  CLOUDINARY_NAME="your_cloudinary_name"
-  CLOUDINARY_API_KEY="your_api_cloudinary_key"
-  CLOUDINARY_API_SECRET="your_cloudinary_api_secret"
-  # Default local RabbitMQ connection
-  RABBITMQ_URL="amqp://guest:guest@localhost:5672"
-  ```
-> Note: You must place your firebase-config.json in the root folder for JWT Auth to work.
+O pedido responde `202` na hora e o trabalho vai para a fila. O aviso chega por WebSocket, inclusive quando a geração falha, para ninguém ficar esperando à toa.
 
-4. **Start Infrastructure (DB, Rabbit, Redis)**
-  ```bash
-  docker compose up -d
-  ```
+</details>
 
-5. **Database Migration & Seeding**
-  ```bash
-  npx prisma migrate dev
-  npx prisma db seed
-  ```
+<details>
+<summary><strong>Sem Redis, a API continua</strong></summary>
+<br>
 
-6. **Run the Application**
-  ```bash
-  npm run start:dev
-  ```
-  Access Swagger at: http://localhost:3000/api
+O cache só acelera a leitura. Se o Redis cai, a API registra o aviso e busca direto no PostgreSQL. Respostas de usuário logado nunca entram no cache.
 
-## 🧪 Running Tests  
-To ensure everything is working correctly, run the test suites:
-  ```bash
-  # Unit tests
-  npm run test
+</details>
 
-  # End-to-End tests
-  npm run test:e2e
+<details>
+<summary><strong>Erro do banco não vira "token inválido"</strong></summary>
+<br>
 
-  # Test coverage
-  npm run test:cov
-  ```
+Só a validação do Firebase responde `401`. Uma falha no banco aparece como erro do servidor, em vez de mandar a pessoa entrar de novo sem motivo.
 
-## 👤 Author  
-**Rafael Silva Rangel de Almeida**  
-- Linkedin: https://www.linkedin.com/in/rafael-rangel1/  
-- GitHub: @Rafael19722  
-- Portfolio: https://rafaelrangel.vercel.app/  
+</details>
 
-*Made with 💜 and TypeScript.*
+## Como rodar
+
+Você precisa de Node 24, Docker, uma conta no [Cloudinary](https://cloudinary.com) e um projeto no [Firebase](https://firebase.google.com).
+
+```bash
+git clone https://github.com/copa-origem/alerta-cidadao-api.git
+cd alerta-cidadao-api
+npm install
+```
+
+Crie o `.env`:
+
+```env
+DB_USER=postgres
+DB_PASS=postgres
+DB_NAME=alerta_cidadao
+DATABASE_URL=postgresql://postgres:postgres@localhost:5433/alerta_cidadao
+RABBITMQ_URL=amqp://user:password@localhost:5672
+REDIS_HOST=localhost
+REDIS_PORT=6379
+CLOUDINARY_NAME=
+CLOUDINARY_API_KEY=
+CLOUDINARY_API_SECRET=
+```
+
+Preencha os dados do Cloudinary e salve a chave da conta de serviço do Firebase como `firebase-config.json`, na raiz do projeto. Depois:
+
+```bash
+docker compose up -d
+npx prisma migrate dev
+npx prisma db seed
+npm run start:dev
+```
+
+O Swagger abre em http://localhost:3000/api.
+
+> [!WARNING]
+> O seed apaga as categorias antes de recriá-las. Rode só na primeira vez.
+
+| Comando | O que faz |
+|---|---|
+| `npm test` | Testes unitários |
+| `npm run test:e2e` | Testes e2e, com a infraestrutura no ar |
+| `npm run test:cov` | Cobertura |
+
+## Deploy
+
+O GitHub Actions roda o build, os testes e a imagem Docker em cada PR. Quando o CI passa na `main`, o deploy na VPS sai sozinho. O passo a passo está em [`deploy/README.md`](deploy/README.md).
+
+## O que isso não resolve
+
+- O PDF não fica guardado. Quem fecha a página antes do aviso precisa pedir de novo.
+- O relatório traz no máximo as 100 ocorrências mais recentes do filtro.
+- Três votos bastam para remover um alerta, o que depende da boa-fé de quem vota.
+
+## Autor
+
+**Rafael Rangel** · [Portfólio](https://portifolio.rafaelrangelalmeida.com/#alerta) · [LinkedIn](https://www.linkedin.com/in/rafael-rangel1/) · [GitHub](https://github.com/Rafael19722)
