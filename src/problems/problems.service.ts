@@ -1,4 +1,5 @@
 import { BadRequestException, Injectable, ForbiddenException, NotFoundException } from '@nestjs/common';
+import { Prisma } from '@prisma/client';
 import { CreateProblemDto } from './dto/create-problem.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Cron, CronExpression } from '@nestjs/schedule';
@@ -7,6 +8,20 @@ import { CloudinaryService } from '../cloudinary/cloudinary.service';
 const MAX_PAGE_SIZE = 100;
 
 const SOLVED_RETENTION_DAYS = 30;
+
+const PUBLIC_PROBLEM_FIELDS = {
+  id: true,
+  description: true,
+  imageUrl: true,
+  latitude: true,
+  longitude: true,
+  status: true,
+  issueTypeId: true,
+  issueType: true,
+  votesNotExistsCount: true,
+  createdAt: true,
+  updatedAt: true,
+} satisfies Prisma.ProblemSelect;
 
 @Injectable()
 export class ProblemsService {
@@ -62,9 +77,7 @@ export class ProblemsService {
       this.prisma.problem.findMany({
         skip: skip,
         take: limit,
-        include: {
-          issueType: true,
-        },
+        select: PUBLIC_PROBLEM_FIELDS,
         orderBy: { createdAt: 'desc'}
       }),
 

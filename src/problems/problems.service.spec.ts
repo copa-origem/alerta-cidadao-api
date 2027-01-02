@@ -120,6 +120,15 @@ describe('ProblemsService', () => {
         expect(prismaMock.problem.findMany).toHaveBeenCalledWith(expect.objectContaining(expected));
     });
 
+    it('findAll should not expose the author', async () => {
+        await service.findAll(1, 10);
+
+        const query = prismaMock.problem.findMany.mock.calls[0][0];
+        expect(query?.select).toMatchObject({ id: true, issueType: true });
+        expect(query?.select).not.toHaveProperty('author');
+        expect(query?.select).not.toHaveProperty('authorId');
+    });
+
     describe('findAllForMap', () => {
         it('should return problems with status OPEN', async () => {
             prismaMock.problem.findMany.mockResolvedValue([]);

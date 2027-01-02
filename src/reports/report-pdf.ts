@@ -2,7 +2,7 @@ import { Prisma, StatusType } from '@prisma/client';
 import PDFDocument from 'pdfkit';
 
 export type ReportProblem = Prisma.ProblemGetPayload<{
-    include: { issueType: { include: { category: true } }; author: true };
+    include: { issueType: { include: { category: true } } };
 }>;
 
 const TIME_ZONE = 'America/Sao_Paulo';
@@ -52,7 +52,6 @@ function writeProblem(doc: PDFKit.PDFDocument, problem: ReportProblem, position:
     doc.fontSize(10).font('Helvetica').fillColor('black');
     doc.text(`Status: ${STATUS_LABELS[problem.status]}`);
     doc.text(`Data: ${formatDate(problem.createdAt)}`);
-    doc.text(`Autor: ${problem.author.name || 'Anônimo'}`);
 
     doc.moveDown(0.5);
     doc.font('Helvetica-Oblique').text(`" ${problem.description} "`, { width: 400 });

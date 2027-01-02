@@ -6,7 +6,6 @@ const problem = {
     imageUrl: 'https://example.com/photo.jpg',
     createdAt: new Date('2026-01-01T12:00:00Z'),
     issueType: { title: 'Buraco', category: { name: 'Infraestrutura Urbana' } },
-    author: { name: null },
 } as unknown as ReportProblem;
 
 describe('renderReportPdf', () => {
