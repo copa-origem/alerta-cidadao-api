@@ -44,7 +44,7 @@ A stack roda em Docker Compose numa VPS. Só o Caddy recebe tráfego de fora.
 ### O voto
 
 1. A API confere se a pessoa já votou naquele problema.
-2. O voto, a contagem e a possível remoção acontecem na mesma transação.
+2. O voto, a contagem e a possível ocultação acontecem na mesma transação.
 3. No terceiro "não existe", o problema é apagado, e o mapa de quem está conectado se atualiza.
 
 ### O relatório
@@ -149,7 +149,7 @@ O GitHub Actions roda o build, os testes e a imagem Docker em cada PR. Quando o 
 
 - O PDF não fica guardado. Quem fecha a página antes do aviso precisa pedir de novo.
 - O relatório traz no máximo as 100 ocorrências mais recentes do filtro.
-- Três votos bastam para remover um alerta, o que depende da boa-fé de quem vota.
+- Três votos ocultam um alerta, sem apagá-lo. Ainda não há tela de moderação: para restaurar, é preciso limpar `hiddenAt` e zerar `votesNotExistsCount` no banco.
 
 ## Autor
 

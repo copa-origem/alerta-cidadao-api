@@ -44,7 +44,7 @@ The stack runs on Docker Compose on a VPS. Only Caddy receives outside traffic.
 ### Voting
 
 1. The API checks whether the person has already voted on that problem.
-2. The vote, the count and the possible removal happen in one transaction.
+2. The vote, the count and the possible hiding happen in one transaction.
 3. On the third "not there", the problem is deleted, and the map updates for everyone connected.
 
 ### PDF export
@@ -149,7 +149,7 @@ GitHub Actions runs the build, the tests and the Docker image on every PR. When 
 
 - The PDF is not stored. Anyone who closes the page before the notice has to request it again.
 - An export includes at most the 100 most recent reports matching the filter.
-- Three votes are enough to remove a report, which relies on voters acting in good faith.
+- Three votes hide a report without deleting it. There is no moderation screen yet: restoring one means clearing `hiddenAt` and resetting `votesNotExistsCount` in the database.
 
 ## Author
 

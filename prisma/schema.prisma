@@ -54,6 +54,7 @@ model Problem {
   author              User       @relation(fields: [authorId], references: [id])
   votes               Vote[]
   votesNotExistsCount Int        @default(0)
+  hiddenAt            DateTime?
   createdAt           DateTime   @default(now())
   updatedAt           DateTime   @updatedAt
 

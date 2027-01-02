@@ -10,11 +10,11 @@ describe('VotesController', () => {
   const user = { id: 'user-1' } as User;
   const vote = { id: 'vote-1', userId: user.id, createdAt: new Date(), ...dto };
 
-  const setup = (problemRemoved: boolean) => {
+  const setup = (problemHidden: boolean) => {
     const service = mockDeep<VotesService>();
     const gateway = mockDeep<NotificationsGateway>();
     const cache = mockDeep<Cache>();
-    service.create.mockResolvedValue({ vote, problemRemoved });
+    service.create.mockResolvedValue({ vote, problemHidden });
     return { gateway, cache, controller: new VotesController(service, gateway, cache) };
   };
 
@@ -26,7 +26,7 @@ describe('VotesController', () => {
     expect(gateway.notifyAll).not.toHaveBeenCalled();
   });
 
-  it('should tell the clients when the problem is removed', async () => {
+  it('should tell the clients when the problem is hidden', async () => {
     const { controller, cache, gateway } = setup(true);
 
     await controller.create(dto, user);
