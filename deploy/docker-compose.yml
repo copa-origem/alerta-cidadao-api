@@ -45,6 +45,7 @@ services:
       context: ..
     container_name: alerta-cidadao-api
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       PORT: 3000
       DATABASE_URL: postgresql://alerta_cidadao:${POSTGRES_PASSWORD}@postgres:5432/alerta_cidadao
