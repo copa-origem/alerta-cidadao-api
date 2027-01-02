@@ -2,14 +2,13 @@ import { NestFactory } from '@nestjs/core';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module';
 import { ValidationPipe } from '@nestjs/common';
+import { photoBodyParser } from './common/photo-body-parser';
 import * as admin from 'firebase-admin';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { Transport, MicroserviceOptions } from '@nestjs/microservices';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
-
-  app.useBodyParser('json', { limit: '15mb' });
 
   app.getHttpAdapter().getInstance().set('trust proxy', 1);
 
@@ -29,6 +28,7 @@ async function bootstrap() {
     credential: admin.credential.cert('./firebase-config.json'),
   });
   app.enableCors();
+  app.use('/problems', photoBodyParser);
 
   const config = new DocumentBuilder()
     .setTitle('Alerta Cidadão API')
