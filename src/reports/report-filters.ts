@@ -5,7 +5,7 @@ const BRASILIA_OFFSET = '-03:00';
 
 export function buildReportWhere(filters: ReportFiltersDto = {}): Prisma.ProblemWhereInput {
     const { status, categoryId, startDate, endDate } = filters;
-    const where: Prisma.ProblemWhereInput = {};
+    const where: Prisma.ProblemWhereInput = { hiddenAt: null };
 
     if (status) {
         where.status = status;

@@ -29,12 +29,12 @@ export class VotesController {
   @ApiResponse({ status: 404, description: 'Problem not found.'})
   @ApiResponse({ status: 409, description: 'You already voted on this problem.'})
   async create(@Body() createVoteDto: CreateVoteDto, @CurrentUser() user: User) {
-    const { vote, problemRemoved } = await this.votesService.create(user.id, createVoteDto);
+    const { vote, problemHidden } = await this.votesService.create(user.id, createVoteDto);
     await this.cacheManager.clear();
 
-    if (problemRemoved) {
+    if (problemHidden) {
       this.notificationsGateway.notifyAll('map-remove', { id: createVoteDto.problemId });
-      return { message: 'Problem deleted due to too many downvotes' };
+      return { message: 'Problem hidden due to too many downvotes' };
     }
 
     return vote;

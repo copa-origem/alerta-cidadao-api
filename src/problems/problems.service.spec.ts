@@ -107,7 +107,8 @@ describe('ProblemsService', () => {
 
             expect(result).toHaveProperty('meta');
             expect(result.meta.page).toBe(1);
-            expect(prismaMock.problem.findMany).toHaveBeenCalled();
+            expect(prismaMock.problem.findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { hiddenAt: null } }));
+            expect(prismaMock.problem.count).toHaveBeenCalledWith({ where: { hiddenAt: null } });
         });
     });
 
@@ -125,7 +126,7 @@ describe('ProblemsService', () => {
             prismaMock.problem.findMany.mockResolvedValue([]);
             await service.findAllForMap();
             expect(prismaMock.problem.findMany).toHaveBeenCalledWith(expect.objectContaining({
-                where: { status: 'OPEN' }
+                where: { status: 'OPEN', hiddenAt: null }
             }));
         });
     });

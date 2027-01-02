@@ -16,6 +16,8 @@ describe('VotesService', () => {
             return await callback(prismaMock);
         });
 
+        prismaMock.problem.findFirst.mockResolvedValue({ id: 'prob-1' } as any);
+
         const module: TestingModule = await Test.createTestingModule({
             providers: [
                 VotesService,
@@ -26,7 +28,7 @@ describe('VotesService', () => {
         service = module.get<VotesService>(VotesService);
     });
 
-    it('must NOT delete the problem if this problem have only 1 down vote', async () => {
+    it('must NOT hide the problem if this problem have only 1 down vote', async () => {
         const userId = 'user-1';
         const problemId = 'prob-1';
         const dto = { problemId, type: VoteType.NON_EXISTENT };
@@ -41,10 +43,10 @@ describe('VotesService', () => {
 
         await service.create(userId, dto);
 
-        expect(prismaMock.problem.delete).not.toHaveBeenCalled();
+        expect(prismaMock.problem.update).toHaveBeenCalledTimes(1);
     });
 
-    it('must NOT delete the problem if this problem have only 2 down votes', async () => {
+    it('must NOT hide the problem if this problem have only 2 down votes', async () => {
         const userId = 'user-2';
         const problemId = 'prob-1';
         const dto = { problemId, type: VoteType.NON_EXISTENT };
@@ -59,10 +61,10 @@ describe('VotesService', () => {
 
         await service.create(userId, dto);
 
-        expect(prismaMock.problem.delete).not.toHaveBeenCalled();
+        expect(prismaMock.problem.update).toHaveBeenCalledTimes(1);
     });
 
-    it('must delete the problem in three down votes reach', async () => {
+    it('must hide the problem, and keep it, when it reaches three down votes', async () => {
         const userId = 'user-3';
         const problemId = 'prob-1';
         const dto = { problemId, type: VoteType.NON_EXISTENT };
@@ -78,11 +80,21 @@ describe('VotesService', () => {
 
         await service.create(userId, dto);
 
-        expect(prismaMock.problem.delete).toHaveBeenCalledWith({
+        expect(prismaMock.problem.update).toHaveBeenLastCalledWith({
             where: { id: problemId },
+            data: { hiddenAt: expect.any(Date) },
         });
+        expect(prismaMock.problem.delete).not.toHaveBeenCalled();
+    });
 
-        expect(prismaMock.problem.delete).toHaveBeenCalledTimes(1);
+    it('must reject votes on a hidden or missing problem', async () => {
+        prismaMock.vote.findUnique.mockResolvedValue(null);
+        prismaMock.problem.findFirst.mockResolvedValue(null);
+
+        await expect(
+            service.create('user-1', { problemId: 'prob-1', type: VoteType.NON_EXISTENT }),
+        ).rejects.toThrow(NotFoundException);
+        expect(prismaMock.vote.create).not.toHaveBeenCalled();
     });
 
     const prismaError = (code: string) =>

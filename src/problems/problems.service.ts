@@ -60,6 +60,7 @@ export class ProblemsService {
 
     const [items, total] = await Promise.all([
       this.prisma.problem.findMany({
+        where: { hiddenAt: null },
         skip: skip,
         take: limit,
         include: {
@@ -68,7 +69,7 @@ export class ProblemsService {
         orderBy: { createdAt: 'desc'}
       }),
 
-      this.prisma.problem.count()
+      this.prisma.problem.count({ where: { hiddenAt: null } })
     ]);
     return {
       data: items,
@@ -98,7 +99,8 @@ export class ProblemsService {
         }
       },
       where: {
-        status: 'OPEN'
+        status: 'OPEN',
+        hiddenAt: null,
       }
     });
   }

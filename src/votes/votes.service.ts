@@ -3,7 +3,7 @@ import { CreateVoteDto } from './dto/create-vote.dto';
 import { PrismaService } from '../prisma/prisma.service';
 import { Prisma, VoteType } from '@prisma/client';
 
-const VOTES_TO_REMOVE_PROBLEM = 3;
+const VOTES_TO_HIDE_PROBLEM = 3;
 
 @Injectable()
 export class VotesService {
@@ -42,12 +42,21 @@ export class VotesService {
 
   private registerVote(userId: string, { problemId, type }: CreateVoteDto) {
     return this.prisma.$transaction(async (tx) => {
+      const visibleProblem = await tx.problem.findFirst({
+        where: { id: problemId, hiddenAt: null },
+        select: { id: true },
+      });
+
+      if (!visibleProblem) {
+        throw new NotFoundException('Problem not found.');
+      }
+
       const vote = await tx.vote.create({
         data: { userId, problemId, type },
       });
 
       if (type !== VoteType.NON_EXISTENT) {
-        return { vote, problemRemoved: false };
+        return { vote, problemHidden: false };
       }
 
       const problem = await tx.problem.update({
@@ -55,12 +64,15 @@ export class VotesService {
         data: { votesNotExistsCount: { increment: 1 } },
       });
 
-      if (problem.votesNotExistsCount < VOTES_TO_REMOVE_PROBLEM) {
-        return { vote, problemRemoved: false };
+      if (problem.votesNotExistsCount < VOTES_TO_HIDE_PROBLEM) {
+        return { vote, problemHidden: false };
       }
 
-      await tx.problem.delete({ where: { id: problemId } });
-      return { vote, problemRemoved: true };
+      await tx.problem.update({
+        where: { id: problemId },
+        data: { hiddenAt: new Date() },
+      });
+      return { vote, problemHidden: true };
     });
   }
 }
