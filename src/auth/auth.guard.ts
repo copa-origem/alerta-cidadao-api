@@ -1,6 +1,7 @@
 import {
     CanActivate,
     ExecutionContext,
+    ForbiddenException,
     Injectable,
     UnauthorizedException,
 } from '@nestjs/common';
@@ -22,9 +23,14 @@ export class AuthGuard implements CanActivate {
 
         const decodedToken = await this.verifyToken(token);
 
+        if (!decodedToken.emailVerified) {
+            throw new ForbiddenException('Email not verified');
+        }
+
         request['user'] = await this.prisma.user.upsert({
             where: { id: decodedToken.uid },
             update: {
+                email: decodedToken.email,
                 name: decodedToken.name,
             },
             create: {
@@ -39,13 +45,13 @@ export class AuthGuard implements CanActivate {
 
     private async verifyToken(token: string) {
         try {
-            const { uid, email, name } = await admin.auth().verifyIdToken(token);
+            const { uid, email, name, email_verified } = await admin.auth().verifyIdToken(token);
 
             if (!email) {
                 throw new Error('email not found');
             }
 
-            return { uid, email, name: name as string | undefined };
+            return { uid, email, name: name as string | undefined, emailVerified: email_verified === true };
         } catch {
             throw new UnauthorizedException('invalid token or expired');
         }

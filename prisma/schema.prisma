@@ -10,7 +10,7 @@ datasource db {
 
 model User {
   id        String    @id
-  email     String    @unique
+  email     String
   name      String?
   avatarUrl String?
   problems  Problem[]

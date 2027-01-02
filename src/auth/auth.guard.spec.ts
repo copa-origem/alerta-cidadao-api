@@ -2,7 +2,7 @@ import { Test, TestingModule } from '@nestjs/testing';
 import { AuthGuard } from './auth.guard';
 import { PrismaService } from '../prisma/prisma.service';
 import { mockDeep, DeepMockProxy } from 'jest-mock-extended';
-import { UnauthorizedException, ExecutionContext} from '@nestjs/common';
+import { ForbiddenException, UnauthorizedException, ExecutionContext} from '@nestjs/common';
 import * as admin from 'firebase-admin';
 
 jest.mock('firebase-admin', () => ({
@@ -83,6 +83,21 @@ describe('AuthGuard', () => {
     );
   });
 
+  it.each([false, undefined])('should reject an unverified email without saving the user (%s)', async (emailVerified) => {
+    const context = createMockContext('Bearer valid-token');
+
+    (admin.auth().verifyIdToken as jest.Mock).mockResolvedValue({
+      uid: 'firebase-uid',
+      email: 'test@example.com',
+      email_verified: emailVerified,
+    });
+
+    await expect(guard.canActivate(context)).rejects.toThrow(
+      new ForbiddenException('Email not verified'),
+    );
+    expect(prismaMock.user.upsert).not.toHaveBeenCalled();
+  });
+
   it('should upsert user and return true if token is valid', async () => {
     const context = createMockContext('Bearer valid-token');
     const request = context.switchToHttp().getRequest();
@@ -91,6 +106,7 @@ describe('AuthGuard', () => {
       uid: 'firebase-uid',
       email: 'test@example.com',
       name: 'Test User',
+      email_verified: true,
     };
 
     const dbUser = {
@@ -108,7 +124,7 @@ describe('AuthGuard', () => {
     expect(result).toBe(true);
     expect(prismaMock.user.upsert).toHaveBeenCalledWith({
       where: { id: decodedToken.uid },
-      update: { name: decodedToken.name },
+      update: { email: decodedToken.email, name: decodedToken.name },
       create: {
         id: decodedToken.uid,
         email: decodedToken.email,
@@ -125,6 +141,7 @@ describe('AuthGuard', () => {
     (admin.auth().verifyIdToken as jest.Mock).mockResolvedValue({
       uid: 'firebase-uid',
       email: 'test@example.com',
+      email_verified: true,
     });
     prismaMock.user.upsert.mockRejectedValue(databaseError);
 
