@@ -37,7 +37,6 @@ export class ReportsService {
                 issueType: {
                     include: {category: true}
                 },
-                author: true,
             },
             orderBy: { createdAt: 'desc' },
             take: 100
